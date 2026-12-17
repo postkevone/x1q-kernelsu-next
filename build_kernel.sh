@@ -7,14 +7,11 @@ cp -f kernelsu-defconfig/x1q_kor_singlex_defconfig arch/arm64/configs/vendor/x1q
 cp -rf kernelsu-patches/. .
 
 # Add KernelSU Next legacy branch
-curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s 465490a2
 
-# FIX FOR MISSING strscpy_pad FUNCTION
-echo "Patching KernelSU compat header to use standard strscpy..."
-sed -i 's/return strscpy_pad(dest, src, count);/return strscpy(dest, src, count);/g' drivers/kernelsu/compat/kernel_compat.h
-
-echo "Patching KernelSU allowlist to use compat __strscpy_pad..."
-sed -i 's/strscpy_pad(domain/__strscpy_pad(domain/g' drivers/kernelsu/policy/allowlist.c
+# Samsung 4.19.113 lacks strscpy_pad; raise the gate so the header's own strscpy+memset fallback is used
+sed -i 's/KERNEL_VERSION(4, 14, 222)/KERNEL_VERSION(5, 2, 0)/' drivers/kernelsu/compat/kernel_compat.h
+grep -q 'KERNEL_VERSION(5, 2, 0)' drivers/kernelsu/compat/kernel_compat.h || { echo "strscpy_pad patch did not apply"; exit 1; }
 
 export ARCH=arm64
 # Added -p so the script doesn't throw an error if the directory already exists on rebuilds
